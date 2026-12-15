@@ -72,7 +72,10 @@ Required scalars: `PROF_ID`, `PROF_LABEL`, `PROF_PROVIDER_NAME`,
 `RETENTION_DAYS`, `DISPATCH_CLI`, plus optional `PROF_ENV_QUOTA_ORGANIZATION`
 and `PROF_ENV_QUOTA_PROJECT`. Optional: `PROF_QUOTA_BACKEND` (`monitor` or
 `none`), `PROF_SUPPORTS_TEAM_SCOPE`, `PROF_CLAUDE_ENV_EXTRA` (array),
-`PROF_ENTRY_PATH`.
+`PROF_ENTRY_PATH`, `PROF_DEFAULT_{HAIKU,SONNET,OPUS}_EFFORT`, and
+`PROF_ENV_{HAIKU,SONNET,OPUS}_EFFORT`. A non-empty effort for the run's
+logical alias sets `CLAUDE_CODE_EFFORT_LEVEL` and
+`CLAUDE_CODE_ALWAYS_ENABLE_EFFORT=1`; an empty one sends no effort.
 
 - The engine reads user configuration only through the `PROF_ENV_*` names by
   indirect expansion. Never hardcode a provider variable name in `core/`.
@@ -123,12 +126,18 @@ glm (Z.ai):
 ```text
 ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
 ANTHROPIC_DEFAULT_HAIKU_MODEL=glm-5.3-flash[1m]
-ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.3-flash[1m]
-ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.3[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.4[1m]
+ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.4[1m]
+CLAUDE_CODE_EFFORT_LEVEL=high (sonnet) | max (opus) | unset (haiku)
+CLAUDE_CODE_ALWAYS_ENABLE_EFFORT=1 (sonnet, opus)
 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000
 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 API_TIMEOUT_MS=3000000
 ```
+
+The `glm-5.4` mapping follows Z.ai's Claude Code guide. The per-alias effort
+levels have hermetic tests only; confirm them against a live Z.ai key before
+treating them as verified.
 
 qwen (Alibaba Cloud Model Studio, Token Plan Personal):
 

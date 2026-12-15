@@ -132,7 +132,9 @@ run_cli() {
 # --- version and help -------------------------------------------------------
 
 run_cli --version
-assert_eq 'version reports the qwen plugin version' 'qwen-agent 0.1.0' "$OUTPUT"
+assert_eq 'version reports the qwen plugin version' \
+  "qwen-agent $(jq -r '.version' "$REPO_DIR/qwen/.claude-plugin/plugin.json")" \
+  "$OUTPUT"
 
 run_cli --help
 assert_contains 'help names the provider' "$OUTPUT" \

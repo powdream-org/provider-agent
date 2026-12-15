@@ -41,6 +41,10 @@ the documented hooks.
 - `glm/`, `qwen/`: plugin directories. Each holds the provider entry script
   (`<id>-agent`), `scripts/<id>-dispatch`, bridge agents, skills, a
   `README.md`, and `.claude-plugin/plugin.json`.
+- `glm/core`, `qwen/core`: relative symlinks to `../core`. Claude Code copies
+  only the plugin directory into its cache and dereferences symlinks, so the
+  installed plugin carries its own copy of `core/`. Entry scripts source
+  `core/` relative to their own plugin directory, never `../core`.
 - `.claude-plugin/marketplace.json`: marketplace manifest listing both
   plugins with their `source` directories.
 - `scripts/bump-version.sh`: synchronized version bump per plugin across the

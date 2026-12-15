@@ -775,12 +775,31 @@ The wrapper preserves the verified Z.ai configuration:
 | --- | --- |
 | API endpoint | `https://api.z.ai/api/anthropic` |
 | `haiku` | `glm-5.3-flash[1m]` |
-| `sonnet` | `glm-5.3-flash[1m]` |
-| `opus` | `glm-5.3[1m]` |
+| `sonnet` | `glm-5.4[1m]` |
+| `opus` | `glm-5.4[1m]` |
 | Auto-compact window | `1000000` |
 | API timeout | `3000000` milliseconds |
 | Nonessential Claude Code traffic | Disabled |
 | Inherited `CLAUDECODE` | Removed before invocation |
+
+### Model levels
+
+The GLM Coding Plan offers `glm-5.4`, `glm-5.3`, and `glm-5.3-flash`. The
+aliases map to two tiers:
+
+| Alias | Model | Use for |
+| --- | --- | --- |
+| `haiku` | `glm-5.3-flash[1m]` | Read-only exploration and evidence collection, at the lowest quota cost |
+| `sonnet`, `opus` | `glm-5.4[1m]` | Implementation, debugging, and review |
+
+- `glm-5.3` is not mapped. On the Coding Plan it uses more credits per token
+  than `glm-5.4` (input 6.9 against 4.6, output 24 against 16) and scores
+  lower, so `glm-5.4` replaces it.
+- `glm-5.4` uses about four times the credits of `glm-5.3-flash` per token.
+  To keep `sonnet` on the cheaper model, set
+  `ZAI_SONNET_MODEL='glm-5.3-flash[1m]'`.
+- The multipliers come from Z.ai's Coding Plan overview. Z.ai can change them;
+  check that page before relying on the ratios.
 
 These environment variables change the defaults:
 

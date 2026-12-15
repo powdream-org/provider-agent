@@ -82,6 +82,8 @@ done
   printf 'haiku=%s\n' "${ANTHROPIC_DEFAULT_HAIKU_MODEL:-}"
   printf 'sonnet=%s\n' "${ANTHROPIC_DEFAULT_SONNET_MODEL:-}"
   printf 'opus=%s\n' "${ANTHROPIC_DEFAULT_OPUS_MODEL:-}"
+  printf 'effort=%s\n' "${CLAUDE_CODE_EFFORT_LEVEL-unset}"
+  printf 'always_effort=%s\n' "${CLAUDE_CODE_ALWAYS_ENABLE_EFFORT-unset}"
   printf 'compact=%s\n' "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}"
   printf 'nonessential=%s\n' "${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:-}"
   printf 'timeout=%s\n' "${API_TIMEOUT_MS:-}"
@@ -538,6 +540,31 @@ assert_contains 'run uses Z.ai endpoint' "$run_log" 'base_url=https://api.z.ai/a
 assert_contains 'run maps haiku alias' "$run_log" 'haiku=glm-5.3-flash[1m]'
 assert_contains 'run maps sonnet alias' "$run_log" 'sonnet=glm-5.4[1m]'
 assert_contains 'run maps opus alias' "$run_log" 'opus=glm-5.4[1m]'
+assert_contains 'sonnet run sends high effort' "$run_log" 'effort=high'
+assert_contains 'sonnet run forces the effort parameter' "$run_log" 'always_effort=1'
+
+: >"$FAKE_LOG"
+CLAUDE_MODEL=opus capture "$SCRIPT" run 'diagnostic prompt'
+assert_eq 'opus diagnostic run succeeds' '0' "$RC"
+assert_contains 'opus run sends max effort' "$(cat "$FAKE_LOG")" 'effort=max'
+
+: >"$FAKE_LOG"
+CLAUDE_MODEL=haiku capture "$SCRIPT" run 'diagnostic prompt'
+assert_eq 'haiku diagnostic run succeeds' '0' "$RC"
+assert_contains 'haiku run sends no effort' "$(cat "$FAKE_LOG")" 'effort=unset'
+assert_contains 'haiku run does not force effort' "$(cat "$FAKE_LOG")" 'always_effort=unset'
+
+: >"$FAKE_LOG"
+ZAI_SONNET_EFFORT=medium capture "$SCRIPT" run 'diagnostic prompt'
+assert_contains 'ZAI_SONNET_EFFORT overrides the sonnet effort' "$(cat "$FAKE_LOG")" 'effort=medium'
+
+: >"$FAKE_LOG"
+ZAI_OPUS_EFFORT= CLAUDE_MODEL=opus capture "$SCRIPT" run 'diagnostic prompt'
+assert_contains 'an empty ZAI_OPUS_EFFORT sends no effort' "$(cat "$FAKE_LOG")" 'effort=unset'
+
+: >"$FAKE_LOG"
+ZAI_SONNET_EFFORT=extreme capture "$SCRIPT" run 'diagnostic prompt'
+assert_eq 'an invalid effort level is a setup error' '2' "$RC"
 assert_contains 'run unsets nested Claude marker' "$run_log" 'claudecode=unset'
 
 : >"$FAKE_LOG"

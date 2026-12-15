@@ -777,6 +777,7 @@ The wrapper preserves the verified Z.ai configuration:
 | `haiku` | `glm-5.3-flash[1m]` |
 | `sonnet` | `glm-5.4[1m]` |
 | `opus` | `glm-5.4[1m]` |
+| Effort | `sonnet` `high`, `opus` `max`, `haiku` none |
 | Auto-compact window | `1000000` |
 | API timeout | `3000000` milliseconds |
 | Nonessential Claude Code traffic | Disabled |
@@ -785,19 +786,28 @@ The wrapper preserves the verified Z.ai configuration:
 ### Model levels
 
 The GLM Coding Plan offers `glm-5.4`, `glm-5.3`, and `glm-5.3-flash`. The
-aliases map to two tiers:
+three aliases map to three price and quality steps:
 
-| Alias | Model | Use for |
-| --- | --- | --- |
-| `haiku` | `glm-5.3-flash[1m]` | Read-only exploration and evidence collection, at the lowest quota cost |
-| `sonnet`, `opus` | `glm-5.4[1m]` | Implementation, debugging, and review |
+| Alias | Model | Effort | Use for |
+| --- | --- | --- | --- |
+| `haiku` | `glm-5.3-flash[1m]` | Z.ai default | Read-only exploration and evidence collection, at the lowest quota cost |
+| `sonnet` | `glm-5.4[1m]` | `high` | Everyday implementation, debugging, and testing |
+| `opus` | `glm-5.4[1m]` | `max` | Hard problems, design-heavy changes, and review |
 
+- `sonnet` and `opus` share `glm-5.4` and differ by effort. The wrapper sets
+  `CLAUDE_CODE_EFFORT_LEVEL` for the alias of each run, and
+  `CLAUDE_CODE_ALWAYS_ENABLE_EFFORT=1` so that Claude Code sends the effort
+  for a GLM model ID.
+- Artificial Analysis measures `glm-5.4` at `high` against `max` as
+  Intelligence Index 36 against 42, with about 30% fewer output tokens and
+  about 25% less time per task. Fewer output tokens use fewer Coding Plan
+  credits.
 - `glm-5.3` is not mapped. On the Coding Plan it uses more credits per token
   than `glm-5.4` (input 6.9 against 4.6, output 24 against 16) and scores
-  lower, so `glm-5.4` replaces it.
+  lower.
 - `glm-5.4` uses about four times the credits of `glm-5.3-flash` per token.
   To keep `sonnet` on the cheaper model, set
-  `ZAI_SONNET_MODEL='glm-5.3-flash[1m]'`.
+  `ZAI_SONNET_MODEL='glm-5.3-flash[1m]'` and `ZAI_SONNET_EFFORT=`.
 - The multipliers come from Z.ai's Coding Plan overview. Z.ai can change them;
   check that page before relying on the ratios.
 
@@ -807,6 +817,7 @@ These environment variables change the defaults:
 | --- | --- |
 | `ZAI_BASE_URL` | Overrides the API endpoint |
 | `ZAI_HAIKU_MODEL`, `ZAI_SONNET_MODEL`, `ZAI_OPUS_MODEL` | Override the model that each logical alias maps to |
+| `ZAI_HAIKU_EFFORT`, `ZAI_SONNET_EFFORT`, `ZAI_OPUS_EFFORT` | Override the effort of each logical alias: `low`, `medium`, `high`, `xhigh`, or `max`. An empty value sends no effort. Another value is a setup error (exit 2) |
 | `CLAUDE_MODEL` | Sets the default logical alias for `run`, `start`, and `tui`; the default is `sonnet` |
 | `GLM_AGENT_HOME` | Changes the state directory, which is useful for isolated tests |
 | `GLM_SYSTEM_PROMPT_FILE` | Names the system prompt Markdown file; the default is `system-prompt.md` next to the executable |

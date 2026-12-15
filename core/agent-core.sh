@@ -30,6 +30,12 @@ RUNNER_ENTRY="${PROF_ENTRY_PATH:-$SCRIPT_PATH}"
 #   PROF_SUPPORTS_TEAM_SCOPE  true | false (default false)
 #   PROF_CLAUDE_ENV_EXTRA     extra NAME=VALUE entries passed to every
 #                             Claude invocation, in order
+#   PROF_DEFAULT_HAIKU_EFFORT / PROF_DEFAULT_SONNET_EFFORT /
+#   PROF_DEFAULT_OPUS_EFFORT  effort level per logical alias (low, medium,
+#                             high, xhigh, max); empty sends no effort
+#   PROF_ENV_HAIKU_EFFORT / PROF_ENV_SONNET_EFFORT /
+#   PROF_ENV_OPUS_EFFORT      user-facing variable names that override the
+#                             effort defaults; empty means no override
 
 for _prof_var in \
   PROF_ID PROF_LABEL PROF_PROVIDER_NAME PROF_VERSION PROF_HOME_DIR \
@@ -73,6 +79,21 @@ PROVIDER_HAIKU_MODEL="${!PROF_ENV_HAIKU_MODEL:-$PROF_DEFAULT_HAIKU_MODEL}"
 PROVIDER_SONNET_MODEL="${!PROF_ENV_SONNET_MODEL:-$PROF_DEFAULT_SONNET_MODEL}"
 PROVIDER_OPUS_MODEL="${!PROF_ENV_OPUS_MODEL:-$PROF_DEFAULT_OPUS_MODEL}"
 CLAUDE_MODEL="${CLAUDE_MODEL:-sonnet}"
+
+# Effort per logical alias. An alias with an empty effort sends none, so the
+# provider applies its own default.
+provider_effort_setting() {
+  local env_name="$1" default_value="$2"
+
+  if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
+    printf '%s\n' "${!env_name}"
+  else
+    printf '%s\n' "$default_value"
+  fi
+}
+PROVIDER_HAIKU_EFFORT="$(provider_effort_setting "${PROF_ENV_HAIKU_EFFORT:-}" "${PROF_DEFAULT_HAIKU_EFFORT:-}")"
+PROVIDER_SONNET_EFFORT="$(provider_effort_setting "${PROF_ENV_SONNET_EFFORT:-}" "${PROF_DEFAULT_SONNET_EFFORT:-}")"
+PROVIDER_OPUS_EFFORT="$(provider_effort_setting "${PROF_ENV_OPUS_EFFORT:-}" "${PROF_DEFAULT_OPUS_EFFORT:-}")"
 
 usage() {
   local usage_team_scope_cmds="" usage_team_auth_usage="" usage_team_auth_line=""
@@ -516,14 +537,45 @@ require_system_prompt_file() {
     die "system prompt file is empty: $SYSTEM_PROMPT_FILE"
 }
 
+# Prints the effort level configured for the logical alias, or nothing.
+provider_effort_for_model() {
+  local model="$1" effort=""
+
+  case "$model" in
+    haiku) effort="$PROVIDER_HAIKU_EFFORT" ;;
+    sonnet) effort="$PROVIDER_SONNET_EFFORT" ;;
+    opus) effort="$PROVIDER_OPUS_EFFORT" ;;
+  esac
+  case "$effort" in
+    ''|low|medium|high|xhigh|max) ;;
+    *) die "invalid effort level for $model: $effort (expected low, medium, high, xhigh, or max)" ;;
+  esac
+  printf '%s\n' "$effort"
+}
+
 run_provider_claude() {
   require_command claude
 
   local -a extra_env=()
-  local prof_kv
+  local prof_kv model_alias="" effort="" arg_prev=""
   for prof_kv in ${PROF_CLAUDE_ENV_EXTRA[@]+"${PROF_CLAUDE_ENV_EXTRA[@]}"}; do
     extra_env+=("$prof_kv")
   done
+  for prof_kv in "$@"; do
+    if [[ "$arg_prev" == --model ]]; then
+      model_alias="$prof_kv"
+      break
+    fi
+    arg_prev="$prof_kv"
+  done
+  effort="$(provider_effort_for_model "$model_alias")" || exit 2
+  if [[ -n "$effort" ]]; then
+    # Claude Code sends effort only for model IDs it knows unless forced.
+    extra_env+=(
+      "CLAUDE_CODE_EFFORT_LEVEL=$effort"
+      CLAUDE_CODE_ALWAYS_ENABLE_EFFORT=1
+    )
+  fi
   if [[ -n "${PROVIDER_RESULT_FILE:-}" ]]; then
     extra_env+=("${PROF_ENV_RESULT_FILE}=$PROVIDER_RESULT_FILE")
   fi

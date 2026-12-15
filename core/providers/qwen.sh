@@ -6,7 +6,7 @@
 PROF_ID='qwen'
 PROF_LABEL='Qwen'
 PROF_PROVIDER_NAME='Alibaba Cloud Model Studio'
-PROF_VERSION='0.1.0'
+PROF_VERSION='0.1.1'
 PROF_HOME_DIR='.qwen'
 
 # Token Plan Personal Edition endpoint per Model Studio's Claude Code guide.

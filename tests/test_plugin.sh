@@ -216,6 +216,27 @@ check_plugin() {
 check_plugin glm GLM
 check_plugin qwen QWEN
 
+# Claude Code copies only the plugin source directory into its cache and
+# dereferences symlinks. The installed copy must run without the repo.
+check_installed_copy() {
+  local id="$1"
+  local copy="$TEST_ROOT/installed-$id" output entry
+  mkdir -p "$copy"
+  cp -RL "$REPO_DIR/$id/." "$copy/"
+  assert_eq "$id/core is a relative symlink to ../core" "../core" \
+    "$(readlink "$REPO_DIR/$id/core" || true)"
+  for entry in "$id-agent" "scripts/$id-dispatch"; do
+    output="$(cd "$copy" && env -i PATH="$PATH" HOME="$TEST_ROOT" \
+      "./$entry" --help 2>&1)" || true
+    assert_contains "installed $id copy prints usage from $entry --help" \
+      "$(printf '%s' "$output" | tr '[:upper:]' '[:lower:]')" 'usage'
+    assert_not_contains "installed $id copy resolves core for $entry" \
+      "$output" 'No such file'
+  done
+}
+check_installed_copy glm
+check_installed_copy qwen
+
 # --- glm-specific contracts ------------------------------------------------
 
 glm_readme="$(cat "$REPO_DIR/glm/README.md")"

@@ -8,7 +8,7 @@
     {
       "name": "glm-agent",
       "description": "Persistent Z.ai GLM workers for Claude Code orchestration",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "source": "./glm",
       "author": {
         "name": "Heejoon Kang"
@@ -17,7 +17,7 @@
     {
       "name": "qwen-agent",
       "description": "Persistent Alibaba Cloud Qwen workers for Claude Code orchestration",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "./qwen",
       "author": {
         "name": "Heejoon Kang"

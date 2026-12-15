@@ -1,6 +1,6 @@
 {
   "name": "qwen-agent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Persistent Alibaba Cloud Qwen workers for Claude Code orchestration",
   "author": {
     "name": "Heejoon Kang"
